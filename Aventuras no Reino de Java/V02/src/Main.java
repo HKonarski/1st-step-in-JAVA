@@ -13,7 +13,7 @@ public class Main
 
         while (!valido) try
         {
-            System.out.println("Digite o nome do seu personagem");
+            System.out.println("\n ***********Bem vindo ao Adventure game HK!!***********\n Digite o nome do seu personagem:");
             nomePersonagem = dados.nextLine().toUpperCase();
             System.out.println("Digite a raça do seu personagem (Humano | Elfo |Tiefling)");
             racaPersonagem = dados.nextLine().toLowerCase();
@@ -27,9 +27,10 @@ public class Main
             System.out.println(e.getMessage());
             System.out.println("Tente novamente. \n");
         }
-
+        
         System.out.println("Personagem criado com sucesso!!!");
         System.out.println("Nome: " + heroi.getNome());
+        System.out.println("Nível: " + heroi.getNivel());
         System.out.println("Raça: " + heroi.getRaca());
         System.out.println("Classe: " + heroi.getClasse());
         System.out.println("Vida: " + heroi.getVida());

@@ -113,6 +113,12 @@ public class Personagem
         vida += item.getBonusVida();
         System.out.println(nome + " equipou " + item.getNome() + "!");
     }
+    public void receberDano(int dano)
+    {
+        vida -= dano;
+        if (vida < 0) vida = 0;
+        System.out.println(nome + " recebeu " + dano + " de dano. Vida restante: " + vida);
+    }
 
     public Inventario getInventario() {
         return inventario;
