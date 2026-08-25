@@ -6,7 +6,7 @@ public class Combate
 
     public void lutar(Personagem personagem, Criatura criatura)
     {
-        System.out.println("⚔️ A batalha começou entre " + personagem.getNome() + " e " + criatura.getNome() + "!");
+        System.out.println("⚔️ A batalha começou entre " + personagem.getNome().toUpperCase() + " e " + criatura.getNome() + "!");
 
         // Loop até alguém morrer
         while (personagem.getVida() > 0 && criatura.estaVivo())
@@ -28,15 +28,18 @@ public class Combate
         }
 
         // Resultado da batalha
-        if (personagem.getVida() > 0) {
+        if (personagem.getVida() > 0)
+        {
             System.out.println("🎉 " + personagem.getNome() + " derrotou " + criatura.getNome() + "!");
             personagem.ganharXP(criatura.getRecompensaXP());
-        } else {
+        } else
+        {
             System.out.println("💀 " + personagem.getNome() + " foi derrotado por " + criatura.getNome() + "...");
         }
     }
 
-    private int calcularDano(int forcaBase) {
+    private int calcularDano(int forcaBase)
+    {
         return random.nextInt(forcaBase) + 1; // dano aleatório até a força
     }
 }

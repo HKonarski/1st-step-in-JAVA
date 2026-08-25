@@ -13,13 +13,15 @@ public class Criatura
         this.recompensaXP = recompensaXP;
     }
 
-    public void atacar(Personagem p) {
+    public void atacar(Personagem p)
+    {
         int dano = (int)(Math.random() * forca);
         p.receberDano(dano);
         System.out.println(nome + " atacou " + p.getNome() + " causando " + dano + " de dano!");
     }
 
-    public void receberDano(int dano) {
+    public void receberDano(int dano)
+    {
         vida -= dano;
         System.out.println(nome + " recebeu " + dano + " de dano. Vida restante: " + vida);
     }
