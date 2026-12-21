@@ -1,2 +1,2 @@
 window.TRADE_HUB_API_URL =
-    "COLE_AQUI_A_URL_DA_WEB_APP_TERMINADA_EM_EXEC";
+    "https://script.google.com/macros/s/AKfycbzCuVfZvKg-H-MZCdKsXZocgQAl_iSkwlMPsM0PhY4Ia9f6kgXP9PVX88srxYKVO6bb/exec";
