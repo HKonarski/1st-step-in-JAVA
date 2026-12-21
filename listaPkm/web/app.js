@@ -3,6 +3,30 @@ const playersGrid = document.getElementById("playersGrid");
 const playersCount = document.getElementById("playersCount");
 const playersTitle = document.getElementById("playersTitle");
 const toast = document.getElementById("toast");
+const apiUrl = window.TRADE_HUB_API_URL;
+
+async function api(action, payload = {}) {
+    if (!apiUrl || apiUrl.includes("COLE_AQUI")) {
+        throw new Error(
+            "Configure a URL da Web App do Google Apps Script em config.js.");
+    }
+
+    const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify({action, ...payload})
+    });
+
+    if (!response.ok) {
+        throw new Error("Nao foi possivel conectar ao Google Sheets.");
+    }
+
+    const data = await response.json();
+    if (!data.ok) {
+        throw new Error(data.error || "Erro no Google Sheets.");
+    }
+    return data;
+}
 
 function createId() {
     if (window.crypto && window.crypto.randomUUID) {
@@ -11,13 +35,13 @@ function createId() {
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function loadPlayers() {
+async function loadPlayers() {
     try {
-        const value = localStorage.getItem(STORAGE_KEY);
-        const players = value ? JSON.parse(value) : [];
-        return Array.isArray(players) ? players : [];
+        const data = await api("list");
+        savePlayers(data.players);
+        return data.players;
     } catch (error) {
-        showToast("Nao foi possivel ler os dados salvos.");
+        showToast(error.message);
         return [];
     }
 }
@@ -125,9 +149,9 @@ function renderPlayers(players) {
     }).join("");
 }
 
-function renderStoredPlayers() {
+async function renderStoredPlayers() {
     playersTitle.textContent = "Jogadores cadastrados";
-    renderPlayers(loadPlayers());
+    renderPlayers(await loadPlayers());
 }
 
 document.getElementById("openPlayerModal").addEventListener("click", () => {
@@ -149,13 +173,11 @@ document.querySelectorAll(".modal").forEach(modal => {
     });
 });
 
-document.getElementById("playerForm").addEventListener("submit", event => {
+document.getElementById("playerForm").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
     const playerId = formData.get("playerId");
-    const players = loadPlayers();
-
     const playerData = {
         nickName: formData.get("nickName").trim(),
         level: Number(formData.get("level")),
@@ -172,27 +194,23 @@ document.getElementById("playerForm").addEventListener("submit", event => {
         return;
     }
 
-    if (playerId) {
-        const player = players.find(item => item.id === playerId);
-        if (player) {
-            Object.assign(player, playerData);
-        }
-    } else {
-        players.push({
-            id: createId(),
-            ...playerData,
-            pokemon: []
+    try {
+        await api("savePlayer", {
+            player: playerId ? {id: playerId, ...playerData} : playerData
         });
+        form.reset();
+        closeModal("playerModal");
+        showToast(
+            playerId
+                ? "Jogador atualizado com sucesso."
+                : "Jogador cadastrado com sucesso.");
+        await renderStoredPlayers();
+    } catch (error) {
+        showToast(error.message);
     }
-
-    savePlayers(players);
-    form.reset();
-    closeModal("playerModal");
-    showToast(playerId ? "Jogador atualizado com sucesso." : "Jogador cadastrado com sucesso.");
-    renderStoredPlayers();
 });
 
-playersGrid.addEventListener("click", event => {
+playersGrid.addEventListener("click", async event => {
     const editPlayer = event.target.closest("[data-edit-player]");
     if (editPlayer) {
         document.querySelector("#playerForm [name='playerId']").value = editPlayer.dataset.editPlayer;
@@ -210,11 +228,13 @@ playersGrid.addEventListener("click", event => {
         if (!window.confirm("Excluir este jogador e todos os seus Pokemon?")) {
             return;
         }
-        const players = loadPlayers()
-            .filter(player => player.id !== deletePlayer.dataset.deletePlayer);
-        savePlayers(players);
-        showToast("Jogador excluido com sucesso.");
-        renderStoredPlayers();
+        try {
+            await api("deletePlayer", {playerId: deletePlayer.dataset.deletePlayer});
+            showToast("Jogador excluido com sucesso.");
+            await renderStoredPlayers();
+        } catch (error) {
+            showToast(error.message);
+        }
         return;
     }
 
@@ -240,15 +260,15 @@ playersGrid.addEventListener("click", event => {
         if (!window.confirm("Excluir este Pokemon?")) {
             return;
         }
-        const players = loadPlayers();
-        const player = players.find(item => item.id === deletePokemon.dataset.playerId);
-        if (player) {
-            player.pokemon = player.pokemon
-                .filter(pokemon => pokemon.id !== deletePokemon.dataset.deletePokemon);
-            savePlayers(players);
+        try {
+            await api("deletePokemon", {
+                pokemonId: deletePokemon.dataset.deletePokemon
+            });
+            showToast("Pokemon excluido com sucesso.");
+            await renderStoredPlayers();
+        } catch (error) {
+            showToast(error.message);
         }
-        showToast("Pokemon excluido com sucesso.");
-        renderStoredPlayers();
         return;
     }
 
@@ -265,20 +285,12 @@ playersGrid.addEventListener("click", event => {
     openModal("pokemonModal");
 });
 
-document.getElementById("pokemonForm").addEventListener("submit", event => {
+document.getElementById("pokemonForm").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
     const playerId = formData.get("playerId");
     const pokemonId = formData.get("pokemonId");
-    const players = loadPlayers();
-    const player = players.find(item => item.id === playerId);
-
-    if (!player) {
-        showToast("Jogador nao encontrado.");
-        return;
-    }
-
     const pokemonData = {
         namePokemon: formData.get("namePokemon").trim(),
         shiny: formData.get("shiny") === "true",
@@ -291,26 +303,25 @@ document.getElementById("pokemonForm").addEventListener("submit", event => {
         return;
     }
 
-    if (pokemonId) {
-        const pokemon = player.pokemon.find(item => item.id === pokemonId);
-        if (pokemon) {
-            Object.assign(pokemon, pokemonData);
-        }
-    } else {
-        player.pokemon.push({
-            id: createId(),
-            ...pokemonData
+    try {
+        await api("savePokemon", {
+            pokemon: pokemonId
+                ? {id: pokemonId, playerId, ...pokemonData}
+                : {playerId, ...pokemonData}
         });
+        form.reset();
+        closeModal("pokemonModal");
+        showToast(
+            pokemonId
+                ? "Pokemon atualizado com sucesso."
+                : "Pokemon adicionado com sucesso.");
+        await renderStoredPlayers();
+    } catch (error) {
+        showToast(error.message);
     }
-
-    savePlayers(players);
-    form.reset();
-    closeModal("pokemonModal");
-    showToast(pokemonId ? "Pokemon atualizado com sucesso." : "Pokemon adicionado com sucesso.");
-    renderStoredPlayers();
 });
 
-document.getElementById("searchForm").addEventListener("submit", event => {
+document.getElementById("searchForm").addEventListener("submit", async event => {
     event.preventDefault();
     const nickname = document.getElementById("searchNickname").value.trim()
         .toLowerCase();
@@ -318,10 +329,15 @@ document.getElementById("searchForm").addEventListener("submit", event => {
         return;
     }
 
-    const player = loadPlayers().find(item =>
-        item.nickName.toLowerCase().includes(nickname));
-    playersTitle.textContent = "Resultado da busca";
-    renderPlayers(player ? [player] : []);
+    try {
+        const players = await loadPlayers();
+        const matches = players.filter(item =>
+            item.nickName.toLowerCase().includes(nickname));
+        playersTitle.textContent = "Resultado da busca";
+        renderPlayers(matches);
+    } catch (error) {
+        showToast(error.message);
+    }
 });
 
 document.getElementById("clearSearch").addEventListener("click", () => {
