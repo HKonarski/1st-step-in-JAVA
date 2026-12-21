@@ -22,7 +22,8 @@ public class Main
 
         while (!valido)
         {
-            try {
+            try 
+            {
                 System.out.println("\n*********** Bem-vindo ao Adventure Game HK ***********");
                 System.out.print("Digite o nome do seu personagem: ");
                 String nome = dados.nextLine();
@@ -35,7 +36,8 @@ public class Main
 
                 heroi = new Personagem(nome, raca, classe);
                 valido = true;
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException e)
+            {
                 System.out.println(e.getMessage());
                 System.out.println("Tente novamente.\n");
             }

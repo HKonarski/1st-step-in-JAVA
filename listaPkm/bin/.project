@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <projectDescription>
-	<name>lista-pkm</name>
+	<name>br.pokemon-lista-pkm</name>
 	<comment></comment>
 	<projects>
 	</projects>
@@ -22,7 +22,7 @@
 	</natures>
 	<filteredResources>
 		<filter>
-			<id>1797624776848</id>
+			<id>1797860112572</id>
 			<name></name>
 			<type>30</type>
 			<matcher>
