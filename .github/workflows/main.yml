@@ -1,0 +1,83 @@
+name: Executar Pokemon Trade Hub
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  run-webpage:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pokemon_go
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pokemon_go"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+          cache: maven
+
+      - name: Compilar e executar testes
+        working-directory: listaPkm
+        run: mvn clean test package
+
+      - name: Iniciar e verificar Pokemon Trade Hub
+        working-directory: listaPkm
+        env:
+          PG_URL: jdbc:postgresql://localhost:5432/pokemon_go
+          PG_USER: postgres
+          PG_PASSWORD: postgres
+          ADMIN_USER: admin
+          ADMIN_PASSWORD: change-me
+          PORT: "8080"
+        run: |
+          java -jar target/tradelist-pkm.jar &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent --show-error \
+              --output ../trade-hub.html \
+              http://localhost:8080/; then
+              break
+            fi
+            sleep 3
+          done
+          test -s ../trade-hub.html
+          grep -q "Pokemon Trade Hub" ../trade-hub.html
+          curl --fail --silent --show-error \
+            http://localhost:8080/styles.css \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            http://localhost:8080/app.js \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            http://localhost:8080/api/status
+
+      - name: Upload da pagina para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokemon-trade-hub
+          path: trade-hub.html
+          if-no-files-found: error
