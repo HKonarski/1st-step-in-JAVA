@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokemon Trade Hub</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">POKEMON GO</p>
+            <h1>Trade Hub</h1>
+        </div>
+        <button class="button primary" id="openPlayerModal">Novo jogador</button>
+    </header>
+
+    <main class="container">
+        <section class="search-panel">
+            <div>
+                <p class="eyebrow">CONSULTA</p>
+                <h2>Encontre um treinador</h2>
+            </div>
+            <form id="searchForm" class="search-form">
+                <input id="searchNickname" type="text"
+                       placeholder="Digite o nickname" required>
+                <button class="button primary" type="submit">Buscar</button>
+                <button class="button secondary" id="clearSearch" type="button">
+                    Limpar
+                </button>
+            </form>
+        </section>
+
+        <section>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">TREINADORES</p>
+                    <h2 id="playersTitle">Jogadores cadastrados</h2>
+                </div>
+                <span class="count" id="playersCount">0</span>
+            </div>
+            <div class="players-grid" id="playersGrid"></div>
+        </section>
+    </main>
+
+    <div class="modal" id="playerModal" aria-hidden="true">
+        <div class="modal-card">
+            <button class="modal-close" type="button" data-close="playerModal"
+                    aria-label="Fechar">&times;</button>
+            <p class="eyebrow">CADASTRO</p>
+            <h2>Novo jogador</h2>
+            <form id="playerForm">
+                <input name="playerId" type="hidden">
+                <label>Nickname
+                    <input name="nickName" type="text" required>
+                </label>
+                <div class="form-row">
+                    <label>Level
+                        <input name="level" type="number" min="1" required>
+                    </label>
+                    <label>Team
+                        <select name="team" required>
+                            <option value="VALOR">Valor</option>
+                            <option value="MYSTIC">Mystic</option>
+                            <option value="INSTINCT">Instinct</option>
+                        </select>
+                    </label>
+                </div>
+                <label>Codigo de amizade
+                    <input name="codeAdd" type="text"
+                           inputmode="numeric" maxlength="12"
+                           pattern="[0-9]{12}"
+                           placeholder="Ex: 012345678901" required>
+                </label>
+                <button class="button primary full" type="submit">
+                    Cadastrar jogador
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="pokemonModal" aria-hidden="true">
+        <div class="modal-card">
+            <button class="modal-close" type="button" data-close="pokemonModal"
+                    aria-label="Fechar">&times;</button>
+            <p class="eyebrow">NOVA OFERTA</p>
+            <h2>Adicionar Pokemon</h2>
+            <p class="modal-subtitle" id="pokemonPlayerName"></p>
+            <form id="pokemonForm">
+                <input name="playerId" type="hidden">
+                <input name="pokemonId" type="hidden">
+                <label>Nome do Pokemon
+                    <input name="namePokemon" type="text" required>
+                </label>
+                <div class="form-row">
+                    <label>Shiny
+                        <select name="shiny" required>
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </label>
+                    <label>Height
+                        <select name="height" required>
+                            <option value="XXL">XXL</option>
+                            <option value="XXS">XXS</option>
+                            <option value="NA">N/A</option>
+                        </select>
+                    </label>
+                </div>
+                <label>Dynamax
+                    <select name="dynamax" required>
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
+                    </select>
+                </label>
+                <button class="button primary full" type="submit">
+                    Adicionar Pokémon
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/app.js"></script>
+</body>
+</html>
