@@ -2,6 +2,20 @@ const playersGrid = document.getElementById("playersGrid");
 const playersCount = document.getElementById("playersCount");
 const playersTitle = document.getElementById("playersTitle");
 const toast = document.getElementById("toast");
+let adminCredentials = sessionStorage.getItem("tradeHubAdminCredentials");
+
+function getAdminHeaders() {
+    if (!adminCredentials) {
+        const username = window.prompt("Usuario administrador:");
+        const password = window.prompt("Senha administrativa:");
+        if (!username || password === null) {
+            throw new Error("Autenticacao cancelada.");
+        }
+        adminCredentials = btoa(`${username}:${password}`);
+        sessionStorage.setItem("tradeHubAdminCredentials", adminCredentials);
+    }
+    return {"Authorization": `Basic ${adminCredentials}`, "Content-Type": "application/json"};
+}
 
 function openModal(id) {
     document.getElementById(id).classList.add("open");
@@ -22,6 +36,10 @@ function showToast(message) {
 async function api(path, options) {
     const response = await fetch(path, options);
     const data = await response.json();
+    if (response.status === 401) {
+        sessionStorage.removeItem("tradeHubAdminCredentials");
+        adminCredentials = null;
+    }
     if (!response.ok) {
         throw new Error(data.error || "Erro na requisicao.");
     }
@@ -57,6 +75,20 @@ function renderPlayers(players) {
                             Dynamax: ${pokemon.dynamax ? "yes" : "no"}
                         </div>
                     </div>
+                    <div class="pokemon-actions">
+                        <button type="button" class="text-button"
+                                data-edit-pokemon="${pokemon.id}"
+                                data-name="${escapeHtml(pokemon.namePokemon)}"
+                                data-shiny="${pokemon.shiny}"
+                                data-height="${pokemon.height}"
+                                data-dynamax="${pokemon.dynamax}">
+                            Editar
+                        </button>
+                        <button type="button" class="text-button danger-text"
+                                data-delete-pokemon="${pokemon.id}">
+                            Excluir
+                        </button>
+                    </div>
                 </div>`).join("")
             : '<div class="pokemon-tags">Nenhum Pokemon disponivel.</div>';
 
@@ -73,11 +105,25 @@ function renderPlayers(players) {
                     Codigo ${escapeHtml(player.codeAdd)}
                 </div>
                 <div class="pokemon-list">${pokemonItems}</div>
-                <button class="button secondary card-action"
-                        data-add-pokemon="${player.id}"
-                        data-player-name="${escapeHtml(player.nickName)}">
-                    + Adicionar Pokemon
-                </button>
+                <div class="card-actions">
+                    <button class="button secondary card-action"
+                            data-add-pokemon="${player.id}"
+                            data-player-name="${escapeHtml(player.nickName)}">
+                        + Adicionar Pokemon
+                    </button>
+                    <button class="button secondary card-action"
+                            data-edit-player="${player.id}"
+                            data-nickname="${escapeHtml(player.nickName)}"
+                            data-level="${player.level}"
+                            data-team="${player.team}"
+                            data-code="${escapeHtml(player.codeAdd)}">
+                        Editar
+                    </button>
+                    <button class="button danger card-action"
+                            data-delete-player="${player.id}">
+                        Excluir
+                    </button>
+                </div>
             </article>`;
     }).join("");
 }
@@ -93,6 +139,9 @@ async function loadPlayers() {
 }
 
 document.getElementById("openPlayerModal").addEventListener("click", () => {
+    document.getElementById("playerForm").reset();
+    document.querySelector("#playerForm [name='playerId']").value = "";
+    document.querySelector("#playerModal h2").textContent = "Novo jogador";
     openModal("playerModal");
 });
 
@@ -112,11 +161,12 @@ document.getElementById("playerForm").addEventListener("submit", async event => 
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const playerId = formData.get("playerId");
 
     try {
-        await api("/api/players", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
+        await api(playerId ? `/api/players/${playerId}` : "/api/players", {
+            method: playerId ? "PUT" : "POST",
+            headers: getAdminHeaders(),
             body: JSON.stringify({
                 nickName: formData.get("nickName").trim(),
                 level: Number(formData.get("level")),
@@ -126,7 +176,7 @@ document.getElementById("playerForm").addEventListener("submit", async event => 
         });
         form.reset();
         closeModal("playerModal");
-        showToast("Jogador cadastrado com sucesso.");
+        showToast(playerId ? "Jogador atualizado com sucesso." : "Jogador cadastrado com sucesso.");
         await loadPlayers();
     } catch (error) {
         showToast(error.message);
@@ -134,6 +184,61 @@ document.getElementById("playerForm").addEventListener("submit", async event => 
 });
 
 playersGrid.addEventListener("click", event => {
+    const editPlayer = event.target.closest("[data-edit-player]");
+    if (editPlayer) {
+        document.querySelector("#playerForm [name='playerId']").value = editPlayer.dataset.editPlayer;
+        document.querySelector("#playerForm [name='nickName']").value = editPlayer.dataset.nickname;
+        document.querySelector("#playerForm [name='level']").value = editPlayer.dataset.level;
+        document.querySelector("#playerForm [name='team']").value = editPlayer.dataset.team;
+        document.querySelector("#playerForm [name='codeAdd']").value = editPlayer.dataset.code;
+        document.querySelector("#playerModal h2").textContent = "Editar jogador";
+        openModal("playerModal");
+        return;
+    }
+
+    const deletePlayer = event.target.closest("[data-delete-player]");
+    if (deletePlayer) {
+        if (!window.confirm("Excluir este jogador e todos os seus Pokemon?")) {
+            return;
+        }
+        api(`/api/players/${deletePlayer.dataset.deletePlayer}`, {
+            method: "DELETE",
+            headers: getAdminHeaders()
+        }).then(() => {
+            showToast("Jogador excluido com sucesso.");
+            loadPlayers();
+        }).catch(error => showToast(error.message));
+        return;
+    }
+
+    const editPokemon = event.target.closest("[data-edit-pokemon]");
+    if (editPokemon) {
+        document.querySelector("#pokemonForm [name='pokemonId']").value = editPokemon.dataset.editPokemon;
+        document.querySelector("#pokemonForm [name='namePokemon']").value = editPokemon.dataset.name;
+        document.querySelector("#pokemonForm [name='shiny']").value = editPokemon.dataset.shiny;
+        document.querySelector("#pokemonForm [name='height']").value =
+            editPokemon.dataset.height === "N/A" ? "NA" : editPokemon.dataset.height;
+        document.querySelector("#pokemonForm [name='dynamax']").value = editPokemon.dataset.dynamax;
+        document.getElementById("pokemonPlayerName").textContent = "Editar Pokemon";
+        openModal("pokemonModal");
+        return;
+    }
+
+    const deletePokemon = event.target.closest("[data-delete-pokemon]");
+    if (deletePokemon) {
+        if (!window.confirm("Excluir este Pokemon?")) {
+            return;
+        }
+        api(`/api/pokemon/${deletePokemon.dataset.deletePokemon}`, {
+            method: "DELETE",
+            headers: getAdminHeaders()
+        }).then(() => {
+            showToast("Pokemon excluido com sucesso.");
+            loadPlayers();
+        }).catch(error => showToast(error.message));
+        return;
+    }
+
     const button = event.target.closest("[data-add-pokemon]");
     if (!button) {
         return;
@@ -141,6 +246,7 @@ playersGrid.addEventListener("click", event => {
 
     document.querySelector("#pokemonForm [name='playerId']").value =
         button.dataset.addPokemon;
+    document.querySelector("#pokemonForm [name='pokemonId']").value = "";
     document.getElementById("pokemonPlayerName").textContent =
         "Jogador: " + button.dataset.playerName;
     openModal("pokemonModal");
@@ -151,11 +257,12 @@ document.getElementById("pokemonForm").addEventListener("submit", async event =>
     const form = event.currentTarget;
     const formData = new FormData(form);
     const playerId = formData.get("playerId");
+    const pokemonId = formData.get("pokemonId");
 
     try {
-        await api(`/api/players/${playerId}/pokemon`, {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
+        await api(pokemonId ? `/api/pokemon/${pokemonId}` : `/api/players/${playerId}/pokemon`, {
+            method: pokemonId ? "PUT" : "POST",
+            headers: getAdminHeaders(),
             body: JSON.stringify({
                 namePokemon: formData.get("namePokemon").trim(),
                 shiny: formData.get("shiny") === "true",
@@ -165,7 +272,7 @@ document.getElementById("pokemonForm").addEventListener("submit", async event =>
         });
         form.reset();
         closeModal("pokemonModal");
-        showToast("Pokemon adicionado com sucesso.");
+        showToast(pokemonId ? "Pokemon atualizado com sucesso." : "Pokemon adicionado com sucesso.");
         await loadPlayers();
     } catch (error) {
         showToast(error.message);

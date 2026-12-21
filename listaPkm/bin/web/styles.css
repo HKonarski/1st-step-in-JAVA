@@ -298,6 +298,32 @@ select {
     transform: translateY(0);
 }
 
+.card-actions,
+.pokemon-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.card-actions {
+    flex-wrap: wrap;
+}
+
+.button.danger,
+.text-button.danger-text {
+    color: #b42318;
+    border-color: #fecaca;
+}
+
+.text-button {
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    cursor: pointer;
+    font-weight: 800;
+    padding: 4px;
+}
+
 @media (max-width: 900px) {
     .players-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS players (
     nickname VARCHAR(100) NOT NULL UNIQUE,
     level INTEGER NOT NULL CHECK (level > 0),
     team VARCHAR(20) NOT NULL CHECK (team IN ('VALOR', 'MYSTIC', 'INSTINCT')),
-    code_add CHAR(12) NOT NULL CHECK (code_add ~ '^[0-9]{12}$')
+    code_add CHAR(12) NOT NULL UNIQUE CHECK (code_add ~ '^[0-9]{12}$')
 );
 
 CREATE TABLE IF NOT EXISTS pokemon_trades (

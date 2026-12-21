@@ -14,6 +14,12 @@ if (-not $env:PG_USER) {
 if (-not $env:PG_PASSWORD) {
     $env:PG_PASSWORD = "postgres"
 }
+if (-not $env:ADMIN_USER) {
+    $env:ADMIN_USER = "admin"
+}
+if (-not $env:ADMIN_PASSWORD) {
+    $env:ADMIN_PASSWORD = "change-me"
+}
 
 if (-not (Test-Path $javac)) {
     $javac = (Get-Command javac -ErrorAction SilentlyContinue).Source
@@ -42,5 +48,10 @@ if ($LASTEXITCODE -ne 0) {
     throw "Falha ao compilar os arquivos Java."
 }
 
-Write-Host "Servidor iniciando em http://localhost:8080"
+if (-not $env:PORT -and -not $env:WEBSITES_PORT) {
+    $env:PORT = "8080"
+}
+
+$port = if ($env:PORT) { $env:PORT } elseif ($env:WEBSITES_PORT) { $env:WEBSITES_PORT } else { "8080" }
+Write-Host "Servidor iniciando em http://localhost:$port"
 & $java -cp ".;lib/*" WebServer
